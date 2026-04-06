@@ -1,243 +1,537 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#4A90D9">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/animations.css">
-  <title>Ivaan's Quiz Challenge</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ivaan's GK Quiz Game</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0f0c29;
+    --card: #1a1a3e;
+    --accent: #f7b731;
+    --correct: #2ed573;
+    --wrong: #ff4757;
+    --text: #f1f1f1;
+  }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── Screens ─── */
+  .screen { display: none; flex-direction: column; align-items: center; padding: 20px; min-height: 100vh; }
+  .screen.active { display: flex; }
+
+  /* ─── Home Screen ─── */
+  #home { justify-content: center; text-align: center; }
+  #home h1 { font-family: 'Fredoka One', cursive; font-size: 3rem; color: var(--accent); text-shadow: 0 4px 20px rgba(247,183,49,.4); margin-bottom: 8px; }
+  #home h2 { font-size: 1.3rem; font-weight: 600; opacity: .8; margin-bottom: 40px; }
+  .start-btn {
+    background: linear-gradient(135deg, #f7b731, #f5a623);
+    color: #1a1a3e; border: none; padding: 18px 50px; font-size: 1.4rem;
+    font-family: 'Fredoka One', cursive; border-radius: 50px; cursor: pointer;
+    box-shadow: 0 8px 30px rgba(247,183,49,.35); transition: transform .2s, box-shadow .2s;
+  }
+  .start-btn:hover { transform: scale(1.05); box-shadow: 0 12px 40px rgba(247,183,49,.5); }
+
+  /* ─── Stars background ─── */
+  .stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .star {
+    position: absolute; background: #fff; border-radius: 50%;
+    animation: twinkle var(--dur) ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { 0% { opacity: .2; } 100% { opacity: 1; } }
+
+  /* ─── Category Screen ─── */
+  #categories { padding-top: 40px; }
+  #categories h2 { font-family: 'Fredoka One', cursive; font-size: 2rem; color: var(--accent); margin-bottom: 30px; }
+  .cat-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px; width: 100%; max-width: 900px; position: relative; z-index: 1;
+  }
+  .cat-card {
+    background: var(--card); border: 2px solid rgba(255,255,255,.08);
+    border-radius: 18px; padding: 28px 22px; text-align: center; cursor: pointer;
+    transition: transform .2s, border-color .3s, box-shadow .3s;
+  }
+  .cat-card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 8px 30px rgba(247,183,49,.15); }
+  .cat-icon { font-size: 2.8rem; margin-bottom: 12px; }
+  .cat-name { font-family: 'Fredoka One', cursive; font-size: 1.15rem; margin-bottom: 6px; }
+  .cat-desc { font-size: .85rem; opacity: .6; }
+
+  /* ─── Quiz Screen ─── */
+  #quiz { padding-top: 30px; position: relative; z-index: 1; }
+  .quiz-header { width: 100%; max-width: 700px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .back-btn {
+    background: none; border: 2px solid rgba(255,255,255,.2); color: var(--text);
+    padding: 8px 18px; border-radius: 30px; cursor: pointer; font-size: .95rem;
+    transition: border-color .2s;
+  }
+  .back-btn:hover { border-color: var(--accent); }
+  .score-display { font-family: 'Fredoka One', cursive; font-size: 1.1rem; color: var(--accent); }
+  .progress-bar { width: 100%; max-width: 700px; height: 8px; background: rgba(255,255,255,.1); border-radius: 10px; margin-bottom: 30px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #f5a623); border-radius: 10px; transition: width .4s ease; }
+
+  .question-card {
+    background: var(--card); border-radius: 22px; padding: 35px 30px;
+    width: 100%; max-width: 700px; border: 2px solid rgba(255,255,255,.06);
+    box-shadow: 0 10px 40px rgba(0,0,0,.3);
+  }
+  .q-number { font-size: .85rem; opacity: .5; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .q-text { font-size: 1.25rem; font-weight: 700; line-height: 1.6; margin-bottom: 8px; }
+  .q-hint { font-size: .95rem; color: var(--accent); margin-bottom: 20px; font-weight: 600; }
+
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+  @media(max-width: 500px) { .options { grid-template-columns: 1fr; } }
+  .option-btn {
+    background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.1);
+    color: var(--text); padding: 16px 20px; border-radius: 14px; cursor: pointer;
+    font-size: 1.05rem; font-weight: 600; text-align: left; transition: all .2s;
+  }
+  .option-btn:hover:not(.disabled) { border-color: var(--accent); background: rgba(247,183,49,.08); }
+  .option-btn.correct { border-color: var(--correct); background: rgba(46,213,115,.15); }
+  .option-btn.wrong { border-color: var(--wrong); background: rgba(255,71,87,.15); }
+  .option-btn.disabled { cursor: default; opacity: .6; }
+  .option-btn.disabled.correct { opacity: 1; }
+
+  .next-btn {
+    display: none; margin-top: 24px; background: var(--accent); color: #1a1a3e;
+    border: none; padding: 14px 40px; font-size: 1.1rem; font-family: 'Fredoka One', cursive;
+    border-radius: 40px; cursor: pointer; transition: transform .2s;
+  }
+  .next-btn:hover { transform: scale(1.04); }
+  .next-btn.show { display: inline-block; }
+
+  /* ─── Result Screen ─── */
+  #result { justify-content: center; text-align: center; position: relative; z-index: 1; }
+  .result-card {
+    background: var(--card); border-radius: 24px; padding: 50px 40px;
+    max-width: 500px; width: 100%; border: 2px solid rgba(255,255,255,.06);
+    box-shadow: 0 12px 50px rgba(0,0,0,.4);
+  }
+  .result-emoji { font-size: 4rem; margin-bottom: 16px; }
+  .result-title { font-family: 'Fredoka One', cursive; font-size: 2rem; color: var(--accent); margin-bottom: 10px; }
+  .result-score { font-size: 1.2rem; margin-bottom: 6px; }
+  .result-msg { font-size: 1rem; opacity: .7; margin-bottom: 30px; }
+  .result-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .result-btns button { padding: 14px 30px; border-radius: 40px; border: none; font-family: 'Fredoka One', cursive; font-size: 1rem; cursor: pointer; transition: transform .2s; }
+  .result-btns button:hover { transform: scale(1.04); }
+  .retry-btn { background: var(--accent); color: #1a1a3e; }
+  .home-btn { background: rgba(255,255,255,.1); color: var(--text); border: 2px solid rgba(255,255,255,.15) !important; }
+
+  /* ─── Confetti ─── */
+  .confetti-piece {
+    position: fixed; width: 10px; height: 10px; top: -10px;
+    z-index: 999; animation: confetti-fall var(--fall) linear forwards;
+  }
+  @keyframes confetti-fall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ─── Responsive ─── */
+  @media(max-width: 600px) {
+    #home h1 { font-size: 2.2rem; }
+    .question-card { padding: 24px 18px; }
+    .q-text { font-size: 1.1rem; }
+    .result-card { padding: 35px 24px; }
+  }
+</style>
 </head>
 <body>
-  <div id="app">
 
-    <!-- Screen 1: Home -->
-    <section id="screen-home" class="screen active">
-      <div class="home-container">
-        <div class="home-trophy">&#127942;</div>
-        <h1 class="home-title">Ivaan's Quiz<br>Challenge!</h1>
-        <p class="home-subtitle">Learn, Play &amp; Become a Champion</p>
-        <button class="btn btn-primary btn-large pulse" id="btn-start">
-          &#127775; Start Quiz
-        </button>
-        <button class="btn btn-ghost" id="btn-high-scores">
-          &#127941; High Scores
-        </button>
-        <button class="btn btn-ghost" id="btn-settings">
-          &#9881;&#65039; Parent Settings
-        </button>
-      </div>
-    </section>
+<!-- Stars -->
+<div class="stars" id="stars"></div>
 
-    <!-- Screen 2: Topic Selection -->
-    <section id="screen-topic-select" class="screen">
-      <div class="screen-header">
-        <button class="btn-back" id="btn-back-topics">&#8592;</button>
-        <h2>Choose a Topic</h2>
-      </div>
-      <div class="topic-grid" id="topic-grid">
-        <!-- Populated by JS -->
-      </div>
-      <div class="screen-footer">
-        <button class="btn btn-primary" id="btn-topic-next" disabled>Next &#8594;</button>
-      </div>
-    </section>
+<!-- HOME -->
+<div class="screen active" id="home">
+  <h1>Ivaan's GK Quiz</h1>
+  <h2>Test your General Knowledge!</h2>
+  <button class="start-btn" onclick="showScreen('categories')">Let's Play!</button>
+</div>
 
-    <!-- Screen 3: Quiz Configuration -->
-    <section id="screen-quiz-config" class="screen">
-      <div class="screen-header">
-        <button class="btn-back" id="btn-back-config">&#8592;</button>
-        <h2>Set Up Your Quiz</h2>
-      </div>
-      <div class="config-container">
-        <div class="config-section">
-          <h3>&#127891; Age Group</h3>
-          <div class="config-options" id="age-options">
-            <button class="config-btn selected" data-age="5-7">
-              <span class="config-btn-label">5-7 years</span>
-              <span class="config-btn-desc">Easy &amp; Fun!</span>
-            </button>
-            <button class="config-btn" data-age="8-10">
-              <span class="config-btn-label">8-10 years</span>
-              <span class="config-btn-desc">A Bit Trickier!</span>
-            </button>
-            <button class="config-btn" data-age="11-13">
-              <span class="config-btn-label">11-13 years</span>
-              <span class="config-btn-desc">Challenge Mode!</span>
-            </button>
-          </div>
-        </div>
-        <div class="config-section">
-          <h3>&#10067; Number of Questions</h3>
-          <div class="config-pills" id="count-options">
-            <button class="pill selected" data-count="10">10</button>
-            <button class="pill" data-count="15">15</button>
-            <button class="pill" data-count="20">20</button>
-            <button class="pill" data-count="25">25</button>
-            <button class="pill" data-count="30">30</button>
-          </div>
-        </div>
-      </div>
-      <div class="screen-footer">
-        <button class="btn btn-primary btn-large" id="btn-start-quiz">
-          &#127922; Start Quiz!
-        </button>
-      </div>
-    </section>
+<!-- CATEGORIES -->
+<div class="screen" id="categories">
+  <h2>Pick a Category</h2>
+  <div class="cat-grid" id="catGrid"></div>
+</div>
 
-    <!-- Screen 4: Quiz -->
-    <section id="screen-quiz" class="screen">
-      <div class="quiz-header">
-        <div class="quiz-progress-bar">
-          <div class="quiz-progress-fill" id="quiz-progress"></div>
-        </div>
-        <div class="quiz-info">
-          <span id="quiz-topic-badge" class="topic-badge"></span>
-          <span id="quiz-counter">Question 1 of 10</span>
-          <span id="quiz-score-display">&#11088; 0</span>
-        </div>
-      </div>
-      <div class="quiz-body">
-        <div class="streak-banner hidden" id="streak-banner">
-          &#128293; <span id="streak-count">0</span> in a row!
-        </div>
-        <div class="question-card" id="question-card">
-          <p class="question-text" id="question-text"></p>
-        </div>
-        <div class="options-container" id="options-container">
-          <!-- 4 option buttons populated by JS -->
-        </div>
-        <div class="explanation-card hidden" id="explanation-card">
-          <div class="explanation-result" id="explanation-result"></div>
-          <p class="explanation-text" id="explanation-text"></p>
-          <div class="fun-fact" id="fun-fact"></div>
-        </div>
-        <button class="btn btn-primary btn-next hidden" id="btn-next-question">
-          Next Question &#8594;
-        </button>
-      </div>
-    </section>
-
-    <!-- Screen 5: Results -->
-    <section id="screen-results" class="screen">
-      <div class="results-container">
-        <div class="results-header">
-          <div class="results-emoji" id="results-emoji"></div>
-          <h2 class="results-title" id="results-title"></h2>
-        </div>
-        <div class="results-score-card">
-          <div class="results-score" id="results-score"></div>
-          <div class="results-stars" id="results-stars"></div>
-          <div class="results-message" id="results-message"></div>
-          <div class="results-streak" id="results-streak"></div>
-        </div>
-        <div class="results-actions">
-          <button class="btn btn-primary" id="btn-review">&#128196; Review Answers</button>
-          <button class="btn btn-secondary" id="btn-play-again">&#128260; Play Again</button>
-          <button class="btn btn-secondary" id="btn-new-topic">&#127912; New Topic</button>
-          <button class="btn btn-ghost" id="btn-share">&#128228; Share Score</button>
-          <button class="btn btn-ghost" id="btn-home">&#127968; Home</button>
-        </div>
-      </div>
-      <!-- Review Panel -->
-      <div class="review-panel hidden" id="review-panel">
-        <div class="screen-header">
-          <button class="btn-back" id="btn-back-review">&#8592; Back to Results</button>
-          <h2>Answer Review</h2>
-        </div>
-        <div class="review-list" id="review-list">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-    </section>
-
-    <!-- Screen 6: Parent Settings -->
-    <section id="screen-settings" class="screen">
-      <div class="screen-header">
-        <button class="btn-back" id="btn-back-settings">&#8592;</button>
-        <h2>&#9881;&#65039; Parent Settings</h2>
-      </div>
-      <div class="settings-container">
-        <div class="config-section">
-          <h3>&#10133; Add Custom Questions</h3>
-          <p class="settings-desc">Add your own questions to any topic. Custom questions are saved on this device.</p>
-
-          <label class="form-label">Topic</label>
-          <select class="form-select" id="settings-topic">
-            <!-- Populated by JS -->
-          </select>
-
-          <label class="form-label">Age Group</label>
-          <select class="form-select" id="settings-age">
-            <option value="5-7">5-7 years</option>
-            <option value="8-10">8-10 years</option>
-            <option value="11-13">11-13 years</option>
-          </select>
-
-          <label class="form-label">Question</label>
-          <textarea class="form-input" id="settings-question" rows="2" placeholder="e.g. What is the capital of France?"></textarea>
-
-          <label class="form-label">Option A (Correct Answer)</label>
-          <input class="form-input" id="settings-opt-a" type="text" placeholder="Correct answer">
-
-          <label class="form-label">Option B</label>
-          <input class="form-input" id="settings-opt-b" type="text" placeholder="Wrong answer">
-
-          <label class="form-label">Option C</label>
-          <input class="form-input" id="settings-opt-c" type="text" placeholder="Wrong answer">
-
-          <label class="form-label">Option D</label>
-          <input class="form-input" id="settings-opt-d" type="text" placeholder="Wrong answer">
-
-          <label class="form-label">Explanation</label>
-          <textarea class="form-input" id="settings-explanation" rows="2" placeholder="Why is this the correct answer?"></textarea>
-
-          <label class="form-label">Fun Fact (optional)</label>
-          <input class="form-input" id="settings-funfact" type="text" placeholder="A fun fact related to this question">
-
-          <button class="btn btn-primary" id="btn-add-question" style="margin-top:16px">
-            &#10133; Add Question
-          </button>
-          <div class="settings-message hidden" id="settings-message"></div>
-        </div>
-
-        <div class="config-section">
-          <h3>&#128203; Custom Questions Added</h3>
-          <div id="custom-questions-summary">
-            <!-- Populated by JS -->
-          </div>
-          <button class="btn btn-ghost" id="btn-clear-custom" style="margin-top:12px; color: var(--color-error);">
-            &#128465; Clear All Custom Questions
-          </button>
-        </div>
-
-        <div class="config-section">
-          <h3>&#128465; Reset Data</h3>
-          <button class="btn btn-ghost" id="btn-clear-scores" style="color: var(--color-error);">
-            Clear All High Scores
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- High Scores Modal -->
-    <div class="modal hidden" id="modal-high-scores">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2>&#127941; High Scores</h2>
-          <button class="btn-close" id="btn-close-scores">&times;</button>
-        </div>
-        <div class="modal-body" id="high-scores-list">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-    </div>
-
+<!-- QUIZ -->
+<div class="screen" id="quiz">
+  <div class="quiz-header">
+    <button class="back-btn" onclick="showScreen('categories')">&#8592; Back</button>
+    <div class="score-display" id="scoreDisplay">Score: 0 / 0</div>
   </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="question-card">
+    <div class="q-number" id="qNumber"></div>
+    <div class="q-text" id="qText"></div>
+    <div class="q-hint" id="qHint"></div>
+    <div class="options" id="optionsDiv"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Next &#8594;</button>
+  </div>
+</div>
 
-  <script type="module" src="js/app.js"></script>
+<!-- RESULT -->
+<div class="screen" id="result">
+  <div class="result-card">
+    <div class="result-emoji" id="resultEmoji"></div>
+    <div class="result-title" id="resultTitle"></div>
+    <div class="result-score" id="resultScore"></div>
+    <div class="result-msg" id="resultMsg"></div>
+    <div class="result-btns">
+      <button class="retry-btn" onclick="replayCategory()">Play Again</button>
+      <button class="home-btn" onclick="showScreen('categories')">Other Categories</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  QUESTION DATA — 8 CATEGORIES
+// ═══════════════════════════════════════════════════════
+
+const CATEGORIES = [
+  {
+    id: "capitals",
+    name: "Country Capitals",
+    icon: "\u{1F3DB}\uFE0F",
+    desc: "Can you name the capital cities?",
+    questions: [
+      { q: "What is the capital of France?", options: ["Berlin", "Madrid", "Paris", "Rome"], answer: 2 },
+      { q: "What is the capital of Japan?", options: ["Seoul", "Tokyo", "Beijing", "Osaka"], answer: 1 },
+      { q: "What is the capital of Australia?", options: ["Sydney", "Melbourne", "Canberra", "Perth"], answer: 2 },
+      { q: "What is the capital of Brazil?", options: ["Rio de Janeiro", "S\u00e3o Paulo", "Bras\u00edlia", "Lima"], answer: 2 },
+      { q: "What is the capital of Canada?", options: ["Toronto", "Vancouver", "Montreal", "Ottawa"], answer: 3 },
+      { q: "What is the capital of Egypt?", options: ["Cairo", "Alexandria", "Luxor", "Giza"], answer: 0 },
+      { q: "What is the capital of Germany?", options: ["Munich", "Hamburg", "Berlin", "Frankfurt"], answer: 2 },
+      { q: "What is the capital of South Korea?", options: ["Busan", "Seoul", "Incheon", "Daegu"], answer: 1 },
+      { q: "What is the capital of New Zealand?", options: ["Auckland", "Christchurch", "Queenstown", "Wellington"], answer: 3 },
+      { q: "What is the capital of Kenya?", options: ["Lagos", "Nairobi", "Addis Ababa", "Kampala"], answer: 1 },
+      { q: "What is the capital of Turkey?", options: ["Istanbul", "Ankara", "Izmir", "Antalya"], answer: 1 },
+      { q: "What is the capital of Switzerland?", options: ["Zurich", "Geneva", "Bern", "Basel"], answer: 2 },
+      { q: "What is the capital of Thailand?", options: ["Phuket", "Chiang Mai", "Pattaya", "Bangkok"], answer: 3 },
+      { q: "What is the capital of Argentina?", options: ["Buenos Aires", "Santiago", "Montevideo", "Lima"], answer: 0 },
+      { q: "What is the capital of India?", options: ["Mumbai", "New Delhi", "Kolkata", "Bangalore"], answer: 1 },
+    ]
+  },
+  {
+    id: "guess-country",
+    name: "Guess the Country",
+    icon: "\u{1F30D}",
+    desc: "Countries starting with 'A' \u2014 use the letter count hint!",
+    questions: [
+      { q: "Name a country starting with 'A'", hint: "7 letters \u2014 located between Europe and Asia", options: ["Armenia", "Albania", "Algeria", "Austria"], answer: 0 },
+      { q: "Name a country starting with 'A'", hint: "9 letters \u2014 the land down under!", options: ["Argentina", "Australia", "Azerbaijan", "Afghanistan"], answer: 1 },
+      { q: "Name a country starting with 'A'", hint: "7 letters \u2014 largest country in Africa", options: ["Andorra", "Albania", "Algeria", "Austria"], answer: 2 },
+      { q: "Name a country starting with 'A'", hint: "11 letters \u2014 home to Kabul", options: ["Afghanistan", "Azerbaijan", "Antigua", "Argentina"], answer: 0 },
+      { q: "Name a country starting with 'A'", hint: "9 letters \u2014 famous for tango and steak", options: ["Australia", "Azerbaijan", "Armenia", "Argentina"], answer: 3 },
+      { q: "Name a country starting with 'A'", hint: "7 letters \u2014 European country famous for Mozart", options: ["Armenia", "Albania", "Andorra", "Austria"], answer: 3 },
+      { q: "Name a country starting with 'A'", hint: "7 letters \u2014 Balkan country on the Adriatic Sea", options: ["Armenia", "Albania", "Algeria", "Andorra"], answer: 1 },
+      { q: "Name a country starting with 'A'", hint: "6 letters \u2014 large country in southern Africa", options: ["Angola", "Aruba", "Andorra", "Belize"], answer: 0 },
+      { q: "Name a country starting with 'A'", hint: "10 letters \u2014 a country on the Caspian Sea", options: ["Afghanistan", "Azerbaijan", "Argentina", "Australia"], answer: 1 },
+      { q: "Name a country starting with 'A'", hint: "7 letters \u2014 tiny European country in the Pyrenees", options: ["Austria", "Albania", "Andorra", "Armenia"], answer: 2 },
+    ]
+  },
+  {
+    id: "cricket",
+    name: "Indian Cricket",
+    icon: "\u{1F3CF}",
+    desc: "How well do you know recent Indian cricket?",
+    questions: [
+      { q: "Who captained India to win the T20 World Cup 2024?", options: ["Virat Kohli", "Rohit Sharma", "Hardik Pandya", "KL Rahul"], answer: 1 },
+      { q: "Who was the Player of the Tournament in the 2023 ODI World Cup?", options: ["Virat Kohli", "Rohit Sharma", "Shubman Gill", "Mohammed Shami"], answer: 0 },
+      { q: "India won the T20 World Cup 2024 by beating which team in the final?", options: ["England", "Australia", "South Africa", "Pakistan"], answer: 2 },
+      { q: "Who took the most wickets for India in the 2023 ODI World Cup?", options: ["Jasprit Bumrah", "Mohammed Shami", "Ravindra Jadeja", "Kuldeep Yadav"], answer: 1 },
+      { q: "Which IPL team did MS Dhoni captain?", options: ["Mumbai Indians", "Royal Challengers", "Chennai Super Kings", "Kolkata Knight Riders"], answer: 2 },
+      { q: "Who scored the most runs in IPL 2024?", options: ["Virat Kohli", "Ruturaj Gaikwad", "Sanju Samson", "Travis Head"], answer: 0 },
+      { q: "Which ground hosted the 2023 ODI World Cup final?", options: ["Mumbai \u2014 Wankhede", "Ahmedabad \u2014 Narendra Modi Stadium", "Delhi \u2014 Arun Jaitley", "Kolkata \u2014 Eden Gardens"], answer: 1 },
+      { q: "Which country won the 2023 ODI World Cup?", options: ["India", "Australia", "England", "South Africa"], answer: 1 },
+      { q: "Suryakumar Yadav is famous for being the No.1 T20I batter. What is his nickname?", options: ["SKY", "Surya", "Mr. 360", "The Wall"], answer: 0 },
+      { q: "Who captains Mumbai Indians in the IPL?", options: ["Rohit Sharma", "Hardik Pandya", "Ishan Kishan", "Suryakumar Yadav"], answer: 1 },
+      { q: "Who holds the record for most sixes in a single IPL season (2024)?", options: ["Abhishek Sharma", "Virat Kohli", "Travis Head", "Heinrich Klaasen"], answer: 0 },
+      { q: "Which bowler took a hat-trick in the 2023 ODI World Cup semi-final?", options: ["Jasprit Bumrah", "Mohammed Shami", "Mohammed Siraj", "Kuldeep Yadav"], answer: 1 },
+    ]
+  },
+  {
+    id: "independence",
+    name: "Independence Days",
+    icon: "\u{1F5D3}\uFE0F",
+    desc: "When did these countries become independent?",
+    questions: [
+      { q: "When did India gain independence?", options: ["1945", "1947", "1950", "1942"], answer: 1 },
+      { q: "When did the United States declare independence?", options: ["1776", "1783", "1800", "1765"], answer: 0 },
+      { q: "Which country celebrates Independence Day on July 14 (Bastille Day)?", options: ["Spain", "Italy", "France", "Germany"], answer: 2 },
+      { q: "When did Pakistan gain independence?", options: ["1946", "1947", "1948", "1950"], answer: 1 },
+      { q: "Which African country gained independence first \u2014 in 1847?", options: ["Ethiopia", "Liberia", "Ghana", "South Africa"], answer: 1 },
+      { q: "When did Australia become a federation?", options: ["1788", "1901", "1850", "1945"], answer: 1 },
+      { q: "When did Brazil gain independence from Portugal?", options: ["1822", "1889", "1900", "1776"], answer: 0 },
+      { q: "Which country celebrates Republic Day on January 26?", options: ["Australia", "India", "South Africa", "Canada"], answer: 1 },
+      { q: "When did South Africa hold its first democratic elections?", options: ["1990", "1994", "1998", "1986"], answer: 1 },
+      { q: "When did Canada become a confederation?", options: ["1776", "1867", "1901", "1840"], answer: 1 },
+    ]
+  },
+  {
+    id: "space",
+    name: "Space & Planets",
+    icon: "\u{1F680}",
+    desc: "How well do you know our solar system?",
+    questions: [
+      { q: "Which is the largest planet in our solar system?", options: ["Saturn", "Neptune", "Jupiter", "Uranus"], answer: 2 },
+      { q: "Which planet is known as the Red Planet?", options: ["Venus", "Mars", "Jupiter", "Mercury"], answer: 1 },
+      { q: "How many planets are in our solar system?", options: ["7", "8", "9", "10"], answer: 1 },
+      { q: "Which planet has the most moons?", options: ["Jupiter", "Saturn", "Uranus", "Neptune"], answer: 1 },
+      { q: "What is the closest planet to the Sun?", options: ["Venus", "Earth", "Mercury", "Mars"], answer: 2 },
+      { q: "Which planet is famous for its beautiful rings?", options: ["Jupiter", "Uranus", "Neptune", "Saturn"], answer: 3 },
+      { q: "What is the hottest planet in our solar system?", options: ["Mercury", "Venus", "Mars", "Jupiter"], answer: 1 },
+      { q: "Which planet rotates on its side?", options: ["Neptune", "Saturn", "Uranus", "Mars"], answer: 2 },
+      { q: "Who was the first person to walk on the Moon?", options: ["Buzz Aldrin", "Yuri Gagarin", "Neil Armstrong", "Michael Collins"], answer: 2 },
+      { q: "Which Indian mission successfully reached Mars in 2014?", options: ["Chandrayaan-1", "Mangalyaan", "Gaganyaan", "Aditya-L1"], answer: 1 },
+      { q: "What is the name of the biggest moon of Saturn?", options: ["Europa", "Titan", "Ganymede", "Callisto"], answer: 1 },
+      { q: "Which is the smallest planet?", options: ["Mars", "Mercury", "Venus", "Neptune"], answer: 1 },
+    ]
+  },
+  {
+    id: "animals",
+    name: "Animal Kingdom",
+    icon: "\u{1F981}",
+    desc: "National animals, fastest, largest \u2014 test your knowledge!",
+    questions: [
+      { q: "What is the national animal of India?", options: ["Lion", "Elephant", "Bengal Tiger", "Peacock"], answer: 2 },
+      { q: "What is the fastest land animal?", options: ["Lion", "Cheetah", "Gazelle", "Horse"], answer: 1 },
+      { q: "What is the largest animal on Earth?", options: ["African Elephant", "Blue Whale", "Giraffe", "Great White Shark"], answer: 1 },
+      { q: "Which bird is the national bird of India?", options: ["Sparrow", "Eagle", "Peacock", "Parrot"], answer: 2 },
+      { q: "What is the tallest animal in the world?", options: ["Elephant", "Ostrich", "Giraffe", "Camel"], answer: 2 },
+      { q: "Which animal is known as the 'King of the Jungle'?", options: ["Tiger", "Lion", "Bear", "Gorilla"], answer: 1 },
+      { q: "What is the national animal of Australia?", options: ["Koala", "Kangaroo", "Platypus", "Emu"], answer: 1 },
+      { q: "Which is the largest bird in the world?", options: ["Eagle", "Albatross", "Ostrich", "Condor"], answer: 2 },
+      { q: "How many legs does a spider have?", options: ["6", "8", "10", "12"], answer: 1 },
+      { q: "Which sea creature has three hearts?", options: ["Jellyfish", "Starfish", "Octopus", "Seahorse"], answer: 2 },
+      { q: "What is the slowest animal in the world?", options: ["Tortoise", "Sloth", "Snail", "Koala"], answer: 2 },
+      { q: "Which animal has black and white stripes?", options: ["Tiger", "Zebra", "Panda", "Dalmatian"], answer: 1 },
+    ]
+  },
+  {
+    id: "inventions",
+    name: "Inventions & Discoveries",
+    icon: "\u{1F4A1}",
+    desc: "Who invented what? Find out!",
+    questions: [
+      { q: "Who invented the light bulb?", options: ["Nikola Tesla", "Thomas Edison", "Alexander Bell", "James Watt"], answer: 1 },
+      { q: "Who invented the telephone?", options: ["Thomas Edison", "Guglielmo Marconi", "Alexander Graham Bell", "Nikola Tesla"], answer: 2 },
+      { q: "Who discovered gravity?", options: ["Albert Einstein", "Isaac Newton", "Galileo Galilei", "Nikola Tesla"], answer: 1 },
+      { q: "Who invented the World Wide Web?", options: ["Steve Jobs", "Bill Gates", "Tim Berners-Lee", "Mark Zuckerberg"], answer: 2 },
+      { q: "Who is known as the father of computers?", options: ["Alan Turing", "Charles Babbage", "Bill Gates", "Steve Wozniak"], answer: 1 },
+      { q: "What did the Wright Brothers invent?", options: ["Car", "Telephone", "Airplane", "Radio"], answer: 2 },
+      { q: "Who discovered penicillin?", options: ["Louis Pasteur", "Alexander Fleming", "Marie Curie", "Robert Koch"], answer: 1 },
+      { q: "Who developed the theory of relativity?", options: ["Isaac Newton", "Stephen Hawking", "Albert Einstein", "Niels Bohr"], answer: 2 },
+      { q: "Who invented the printing press?", options: ["Leonardo da Vinci", "Johannes Gutenberg", "Galileo Galilei", "Benjamin Franklin"], answer: 1 },
+      { q: "What was invented by Tim Berners-Lee in 1989?", options: ["Email", "Internet", "World Wide Web", "Wi-Fi"], answer: 2 },
+    ]
+  },
+  {
+    id: "geography",
+    name: "Oceans & Continents",
+    icon: "\u{1F30A}",
+    desc: "Rivers, mountains, oceans \u2014 geography time!",
+    questions: [
+      { q: "How many continents are there?", options: ["5", "6", "7", "8"], answer: 2 },
+      { q: "Which is the largest ocean?", options: ["Atlantic", "Indian", "Pacific", "Arctic"], answer: 2 },
+      { q: "Which is the smallest continent?", options: ["Europe", "Antarctica", "Australia", "South America"], answer: 2 },
+      { q: "What is the tallest mountain in the world?", options: ["K2", "Kangchenjunga", "Mount Everest", "Makalu"], answer: 2 },
+      { q: "Which is the longest river in the world?", options: ["Amazon", "Nile", "Yangtze", "Mississippi"], answer: 1 },
+      { q: "Which desert is the largest in the world?", options: ["Gobi", "Kalahari", "Sahara", "Arabian"], answer: 2 },
+      { q: "On which continent is the Amazon Rainforest?", options: ["Africa", "Asia", "South America", "Australia"], answer: 2 },
+      { q: "Which ocean is the coldest?", options: ["Pacific", "Atlantic", "Indian", "Arctic"], answer: 3 },
+      { q: "Which is the largest country by area?", options: ["Canada", "China", "USA", "Russia"], answer: 3 },
+      { q: "The Great Barrier Reef is in which ocean?", options: ["Indian", "Pacific", "Atlantic", "Southern"], answer: 1 },
+      { q: "Which continent has the most countries?", options: ["Asia", "Europe", "Africa", "South America"], answer: 2 },
+      { q: "What is the deepest point in the ocean called?", options: ["Mariana Trench", "Bermuda Triangle", "Grand Canyon", "Puerto Rico Trench"], answer: 0 },
+    ]
+  }
+];
+
+// ═══════════════════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════════════════
+let currentCat = null;
+let currentQuestions = [];
+let currentIndex = 0;
+let score = 0;
+let answered = false;
+
+// ═══════════════════════════════════════════════════════
+//  STARS BACKGROUND
+// ═══════════════════════════════════════════════════════
+(function createStars() {
+  const el = document.getElementById("stars");
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement("div");
+    s.className = "star";
+    const size = Math.random() * 3 + 1;
+    s.style.width = size + "px";
+    s.style.height = size + "px";
+    s.style.left = Math.random() * 100 + "%";
+    s.style.top = Math.random() * 100 + "%";
+    s.style.setProperty("--dur", (Math.random() * 3 + 1) + "s");
+    el.appendChild(s);
+  }
+})();
+
+// ═══════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(function(s) { s.classList.remove("active"); });
+  document.getElementById(id).classList.add("active");
+  if (id === "categories") renderCategories();
+}
+
+function renderCategories() {
+  const grid = document.getElementById("catGrid");
+  grid.innerHTML = "";
+  CATEGORIES.forEach(function(cat) {
+    const card = document.createElement("div");
+    card.className = "cat-card";
+    card.innerHTML = '<div class="cat-icon">' + cat.icon + '</div><div class="cat-name">' + cat.name + '</div><div class="cat-desc">' + cat.desc + '</div>';
+    card.onclick = function() { startQuiz(cat); };
+    grid.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  QUIZ LOGIC
+// ═══════════════════════════════════════════════════════
+function shuffle(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function startQuiz(cat) {
+  currentCat = cat;
+  currentQuestions = shuffle(cat.questions).slice(0, 10);
+  currentIndex = 0;
+  score = 0;
+  answered = false;
+  showScreen("quiz");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  var q = currentQuestions[currentIndex];
+  var total = currentQuestions.length;
+
+  document.getElementById("qNumber").textContent = "Question " + (currentIndex + 1) + " of " + total;
+  document.getElementById("qText").textContent = q.q;
+  document.getElementById("qHint").textContent = q.hint || "";
+  document.getElementById("scoreDisplay").textContent = "Score: " + score + " / " + total;
+  document.getElementById("progressFill").style.width = (currentIndex / total * 100) + "%";
+
+  var optDiv = document.getElementById("optionsDiv");
+  optDiv.innerHTML = "";
+  q.options.forEach(function(opt, i) {
+    var btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.textContent = opt;
+    btn.onclick = function() { selectAnswer(i, btn); };
+    optDiv.appendChild(btn);
+  });
+
+  document.getElementById("nextBtn").classList.remove("show");
+}
+
+function selectAnswer(index, btn) {
+  if (answered) return;
+  answered = true;
+
+  var q = currentQuestions[currentIndex];
+  var buttons = document.querySelectorAll(".option-btn");
+
+  buttons.forEach(function(b, i) {
+    b.classList.add("disabled");
+    if (i === q.answer) b.classList.add("correct");
+  });
+
+  if (index === q.answer) {
+    score++;
+    btn.classList.add("correct");
+  } else {
+    btn.classList.add("wrong");
+  }
+
+  document.getElementById("scoreDisplay").textContent = "Score: " + score + " / " + currentQuestions.length;
+  document.getElementById("nextBtn").classList.add("show");
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex >= currentQuestions.length) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  RESULT
+// ═══════════════════════════════════════════════════════
+function showResult() {
+  var total = currentQuestions.length;
+  var pct = Math.round(score / total * 100);
+  document.getElementById("progressFill").style.width = "100%";
+
+  var emoji, title, msg;
+  if (pct === 100) { emoji = "\u{1F3C6}"; title = "PERFECT!"; msg = "You're a genius, Ivaan!"; }
+  else if (pct >= 80) { emoji = "\u{1F31F}"; title = "Amazing!"; msg = "So close to perfect \u2014 great job!"; }
+  else if (pct >= 60) { emoji = "\u{1F44F}"; title = "Well Done!"; msg = "Good effort \u2014 keep learning!"; }
+  else if (pct >= 40) { emoji = "\u{1F4AA}"; title = "Nice Try!"; msg = "Practice makes perfect!"; }
+  else { emoji = "\u{1F4DA}"; title = "Keep Going!"; msg = "Read more and try again!"; }
+
+  document.getElementById("resultEmoji").textContent = emoji;
+  document.getElementById("resultTitle").textContent = title;
+  document.getElementById("resultScore").textContent = "You got " + score + " out of " + total + " (" + pct + "%)";
+  document.getElementById("resultMsg").textContent = msg;
+
+  showScreen("result");
+  if (pct >= 80) launchConfetti();
+}
+
+function replayCategory() {
+  if (currentCat) startQuiz(currentCat);
+}
+
+// ═══════════════════════════════════════════════════════
+//  CONFETTI
+// ═══════════════════════════════════════════════════════
+function launchConfetti() {
+  var colors = ["#f7b731", "#2ed573", "#ff4757", "#1e90ff", "#ff6b81", "#7bed9f", "#eccc68"];
+  for (var i = 0; i < 60; i++) {
+    var c = document.createElement("div");
+    c.className = "confetti-piece";
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.setProperty("--fall", (Math.random() * 2 + 2) + "s");
+    c.style.width = Math.random() * 8 + 6 + "px";
+    c.style.height = Math.random() * 8 + 6 + "px";
+    c.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+    c.style.animationDelay = Math.random() * 1.5 + "s";
+    document.body.appendChild(c);
+    setTimeout(function(el) { el.remove(); }, 5000, c);
+  }
+}
+</script>
 </body>
 </html>
